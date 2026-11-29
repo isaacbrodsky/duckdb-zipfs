@@ -8,7 +8,7 @@ namespace duckdb {
 
 class NoopArchiveFileSystem final : public BaseFileSystem {
 public:
-  explicit NoopArchiveFileSystem() : FileSystem() {}
+  explicit NoopArchiveFileSystem() : BaseFileSystem() {}
 
   std::string GetName() const override { return "NoopArchiveFileSystem"; }
 
@@ -23,7 +23,7 @@ private:
 
 class NoopRawArchiveFileSystem final : public BaseFileSystem {
 public:
-  explicit NoopRawArchiveFileSystem() : FileSystem() {}
+  explicit NoopRawArchiveFileSystem() : BaseFileSystem() {}
 
   std::string GetName() const override { return "NoopRawArchiveFileSystem"; }
 

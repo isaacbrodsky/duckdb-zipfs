@@ -26,7 +26,7 @@ unique_ptr<FileHandle> RawArchiveFileSystem::OpenFile(Context &context,
   const auto file_path = path.substr(13);
 
   // Now we need to find the file within the zip file and return out file handle
-  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
+  auto &fs = context.GetFileSystem();
   auto handle = fs.OpenFile(file_path, flags);
   if (!handle) {
     throw IOException("Failed to open file: %s", file_path);
@@ -168,7 +168,7 @@ bool RawArchiveFileSystem::OnDiskFile(FileHandle &handle) {
 vector<OpenFileInfo> RawArchiveFileSystem::Glob(Context &context,
                                                 const string &path) {
   // Remove the "compressed://" prefix
-  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
+  auto &fs = context.GetFileSystem();
   const auto file_path = path.substr(13);
   auto has_glob = FileSystem::HasGlob(file_path);
 
@@ -196,7 +196,7 @@ bool RawArchiveFileSystem::FileExists(Context &context,
   // Remove the "compressed://" prefix
   const auto file_path = filename.substr(13);
 
-  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
+  auto &fs = context.GetFileSystem();
   if (!fs.FileExists(file_path)) {
     return false;
   }

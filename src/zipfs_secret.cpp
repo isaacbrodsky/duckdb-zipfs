@@ -59,6 +59,7 @@ unique_ptr<BaseSecret> CreateZipSecretFunction(ClientContext &context,
   return std::move(secret);
 }
 
+#ifdef ENABLE_LIBARCHIVE
 void RegisterPassphrasesToArchive(Context &context, const string &archivePath,
                                   struct archive *archive) {
   auto transaction = CatalogTransaction::GetSystemCatalogTransaction(context);
@@ -91,5 +92,6 @@ void RegisterPassphrasesToArchive(Context &context, const string &archivePath,
     }
   }
 }
+#endif
 
 } // namespace duckdb

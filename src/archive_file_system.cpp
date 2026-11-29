@@ -191,7 +191,7 @@ unique_ptr<FileHandle> ArchiveFileSystem::OpenFile(Context &context,
   const auto &file_path = paths.second;
 
   // Now we need to find the file within the zip file and return out file handle
-  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
+  auto &fs = context.GetFileSystem();
   auto handle = fs.OpenFile(zip_path, flags);
   if (!handle) {
     throw IOException("Failed to open file: %s", zip_path);
@@ -344,7 +344,7 @@ bool ArchiveFileSystem::OnDiskFile(FileHandle &handle) {
 vector<OpenFileInfo> ArchiveFileSystem::Glob(Context &context,
                                              const string &path) {
   // Remove the "archive://" prefix
-  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
+  auto &fs = context.GetFileSystem();
   const auto parts = SplitArchivePath(context, path.substr(10));
   auto &zip_path = parts.first;
   auto has_glob = FileSystem::HasGlob(zip_path);
@@ -499,7 +499,7 @@ bool ArchiveFileSystem::FileExists(Context &context, const string &filename) {
   auto &zip_path = parts.first;
   auto &file_path = parts.second;
 
-  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
+  auto &fs = context.GetFileSystem();
   if (!fs.FileExists(zip_path)) {
     return false;
   }
