@@ -16,6 +16,8 @@ jobs:
     name: Build extension binaries (next)
     uses: duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml@main
     with:
+      duckdb_version: v2.1.0-dev1
+      duckdb_commit: 9345a4d95c12ea6402115faaeca139fc4653c1c8
       ci_tools_version: main
       extension_name: zipfs
 
@@ -31,6 +33,7 @@ jobs:
     name: Code Quality Check
     uses: duckdb/extension-ci-tools/.github/workflows/_extension_code_quality.yml@v2.0-cyanoptera
     with:
+      duckdb_version: v2.0.1
       ci_tools_version: v2.0-cyanoptera
       extension_name: zipfs
       format_checks: 'format' # ';tidy' doesn't work with vcpkg
