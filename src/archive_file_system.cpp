@@ -249,13 +249,13 @@ unique_ptr<FileHandle> ArchiveFileSystem::OpenFile(Context &context,
       bool found = false;
       while (archive_read_next_header2(archive, entry) == ARCHIVE_OK) {
         auto pathName = archive_entry_pathname(entry);
-        if (strcmp(pathName, file_path.c_str()) == 0) {
+        if (strcmp(pathName, normalized_file_path.c_str()) == 0) {
           found = true;
           break;
         }
       }
       if (!found) {
-        throw IOException("Failed to find file: %s", file_path);
+        throw IOException("Failed to find file: %s", normalized_file_path);
       }
 
       unique_ptr<data_t[]> read_buf;
@@ -548,7 +548,7 @@ bool ArchiveFileSystem::FileExists(Context &context, const string &filename) {
 
       while (archive_read_next_header2(archive, entry) == ARCHIVE_OK) {
         auto pathName = archive_entry_pathname(entry);
-        if (strcmp(pathName, file_path.c_str()) == 0) {
+        if (strcmp(pathName, normalized_file_path.c_str()) == 0) {
           found = true;
           break;
         }

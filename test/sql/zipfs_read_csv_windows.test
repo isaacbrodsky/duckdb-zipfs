@@ -26,6 +26,13 @@ SELECT * FROM 'zip://examples\a.zip/b.csv'
 97
 
 query I
+SELECT * FROM 'zip://examples\a.zip\b.csv'
+----
+99
+98
+97
+
+query I
 SELECT hello FROM 'zip://examples\a.zip/nested_dir/some_file.csv'
 ----
 world

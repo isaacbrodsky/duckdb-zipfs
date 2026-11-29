@@ -17,6 +17,14 @@ b1
 b2
 
 query I
+select * from read_json('zip://examples\a.zip\*.jsonl', union_by_name = true);
+----
+a1
+a2
+b1
+b2
+
+query I
 select * from read_json('zip://examples\*.zip/*.jsonl', union_by_name = true);
 ----
 a1

@@ -13,7 +13,7 @@ bool NoopArchiveFileSystem::CanHandleFile(const string &fpath) {
   auto isArchive = fpath.size() > 10 && fpath.substr(0, 10) == "archive://";
   if (isArchive) {
     throw NotImplementedException("duckdb-zipfs was not built with libarchive "
-                                  "support. (Not supported on Windows)");
+                                  "support.");
   }
   return false;
 }
@@ -22,14 +22,14 @@ unique_ptr<FileHandle> NoopArchiveFileSystem::OpenFile(Context &context,
                                                        const string &path,
                                                        FileOpenFlags flags) {
   throw NotImplementedException("duckdb-zipfs was not built with libarchive "
-                                "support. (Not supported on Windows)");
+                                "support.");
 }
 
 bool NoopRawArchiveFileSystem::CanHandleFile(const string &fpath) {
   auto isArchive = fpath.size() > 13 && fpath.substr(0, 13) == "compressed://";
   if (isArchive) {
     throw NotImplementedException("duckdb-zipfs was not built with libarchive "
-                                  "support. (Not supported on Windows)");
+                                  "support.");
   }
   return false;
 }
@@ -38,7 +38,7 @@ unique_ptr<FileHandle> NoopRawArchiveFileSystem::OpenFile(Context &context,
                                                           const string &path,
                                                           FileOpenFlags flags) {
   throw NotImplementedException("duckdb-zipfs was not built with libarchive "
-                                "support. (Not supported on Windows)");
+                                "support.");
 }
 
 } // namespace duckdb
