@@ -3,9 +3,7 @@
 
 #include "duckdb/common/exception.hpp"
 #include "duckdb/common/numeric_utils.hpp"
-#include "duckdb/common/file_opener.hpp"
 #include "duckdb/function/scalar/string_common.hpp"
-#include "duckdb/main/client_context.hpp"
 
 #ifdef ENABLE_LIBARCHIVE
 
@@ -18,11 +16,10 @@ auto const ZIP_SEPARATOR = "/";
 //------------------------------------------------------------------------------
 
 // Split a zip path into the path to the archive and the path within the archive
-static pair<string, string> SplitArchivePath(const string &path,
-                                             ClientContext &context) {
+static pair<string, string> SplitArchivePath(Context &context,
+                                             const string &path) {
   Value zipfs_split_value = Value(LogicalType::VARCHAR);
   context.TryGetCurrentSetting("zipfs_split", zipfs_split_value);
-
   if (!zipfs_split_value.IsNull()) {
     auto zipfs_split_str = zipfs_split_value.GetValue<string>();
 
@@ -181,22 +178,20 @@ void ReadArchiveEntryFully(struct archive *archive, struct archive_entry *entry,
   }
 }
 
-unique_ptr<FileHandle>
-ArchiveFileSystem::OpenFile(const string &path, FileOpenFlags flags,
-                            optional_ptr<FileOpener> opener) {
+unique_ptr<FileHandle> ArchiveFileSystem::OpenFile(Context &context,
+                                                   const string &path,
+                                                   FileOpenFlags flags) {
   if (!flags.OpenForReading() || flags.OpenForWriting()) {
     throw IOException("Archive file system can only open for reading");
   }
 
   // Get the path to the zip file
-  auto context =
-      Context::TryGetClientContext(FileOpener::TryGetContext(opener));
-  const auto paths = SplitArchivePath(path.substr(10), *context);
+  const auto paths = SplitArchivePath(context, path.substr(10));
   const auto &zip_path = paths.first;
   const auto &file_path = paths.second;
 
   // Now we need to find the file within the zip file and return out file handle
-  auto &fs = FileSystem::GetFileSystem(*context);
+  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
   auto handle = fs.OpenFile(zip_path, flags);
   if (!handle) {
     throw IOException("Failed to open file: %s", zip_path);
@@ -243,7 +238,7 @@ ArchiveFileSystem::OpenFile(const string &path, FileOpenFlags flags,
       throw IOException("Failed to init libarchive (seek callback): %s",
                         archive_error_string(archive));
     }
-    RegisterPassphrasesToArchive(*context, "archive://" + zip_path, archive);
+    RegisterPassphrasesToArchive(context, "archive://" + zip_path, archive);
     if (archive_read_open(archive, zipHandle.get(), &FileSystemZipOpenFunc,
                           &FileSystemZipReadFunc, &FileSystemZipCloseFunc)) {
       throw IOException("Failed to init libarchive (read callback): %s",
@@ -346,13 +341,11 @@ bool ArchiveFileSystem::OnDiskFile(FileHandle &handle) {
   return t_handle.on_disk_file;
 }
 
-vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
-                                             FileOpener *opener) {
+vector<OpenFileInfo> ArchiveFileSystem::Glob(Context &context,
+                                             const string &path) {
   // Remove the "archive://" prefix
-  auto context =
-      Context::TryGetClientContext(FileOpener::TryGetContext(opener));
-  auto &fs = FileSystem::GetFileSystem(*context);
-  const auto parts = SplitArchivePath(path.substr(10), *context);
+  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
+  const auto parts = SplitArchivePath(context, path.substr(10));
   auto &zip_path = parts.first;
   auto has_glob = FileSystem::HasGlob(zip_path);
   auto &file_path = parts.second;
@@ -369,7 +362,7 @@ vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
   }
 
   Value zipfs_split_value = Value(LogicalType::VARCHAR);
-  context->TryGetCurrentSetting("zipfs_split", zipfs_split_value);
+  context.TryGetCurrentSetting("zipfs_split", zipfs_split_value);
 
   auto extension =
       !zipfs_split_value.IsNull() ? zipfs_split_value.GetValue<string>() : "";
@@ -414,7 +407,7 @@ vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
         throw IOException("Failed to init libarchive (seek callback): %s",
                           archive_error_string(archive));
       }
-      RegisterPassphrasesToArchive(*context, "archive://" + curr_zip.path,
+      RegisterPassphrasesToArchive(context, "archive://" + curr_zip.path,
                                    archive);
       if (archive_read_open(archive, zipHandle.get(), &FileSystemZipOpenFunc,
                             &FileSystemZipReadFunc, &FileSystemZipCloseFunc)) {
@@ -500,17 +493,13 @@ vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
   return result;
 }
 
-bool ArchiveFileSystem::FileExists(const string &filename,
-                                   optional_ptr<FileOpener> opener) {
+bool ArchiveFileSystem::FileExists(Context &context, const string &filename) {
   // Remove the "archive://" prefix
-  auto context =
-      Context::TryGetClientContext(FileOpener::TryGetContext(opener));
-  const auto parts = SplitArchivePath(filename.substr(10), *context);
+  const auto parts = SplitArchivePath(context, filename.substr(10));
   auto &zip_path = parts.first;
   auto &file_path = parts.second;
 
-  auto &fs = FileSystem::GetFileSystem(*context);
-  // Do not pass opener here, as it will crash later.
+  auto &fs = FileSystem::GetFileSystem(context.GetDatabase());
   if (!fs.FileExists(zip_path)) {
     return false;
   }
@@ -547,7 +536,7 @@ bool ArchiveFileSystem::FileExists(const string &filename,
       throw IOException("Failed to init libarchive (seek callback): %s",
                         archive_error_string(archive));
     }
-    RegisterPassphrasesToArchive(*context, "archive://" + zip_path, archive);
+    RegisterPassphrasesToArchive(context, "archive://" + zip_path, archive);
     if (archive_read_open(archive, zipHandle.get(), &FileSystemZipOpenFunc,
                           &FileSystemZipReadFunc, &FileSystemZipCloseFunc)) {
       throw IOException("Failed to init libarchive (read callback): %s",

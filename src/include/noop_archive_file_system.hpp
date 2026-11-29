@@ -15,8 +15,8 @@ public:
   bool CanHandleFile(const string &fpath) override;
   bool CanSeek() override { return true; }
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };
@@ -30,8 +30,8 @@ public:
   bool CanHandleFile(const string &fpath) override;
   bool CanSeek() override { return true; }
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };

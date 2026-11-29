@@ -4,7 +4,6 @@
 
 #include "duckdb/common/exception.hpp"
 #include "duckdb/common/numeric_utils.hpp"
-#include "duckdb/common/file_opener.hpp"
 #include "duckdb/function/scalar/string_common.hpp"
 #include "duckdb/main/client_context.hpp"
 
@@ -49,8 +48,8 @@ struct ReadArchiveFunctionData : public GlobalTableFunctionState {
         throw IOException("Failed to init libarchive (seek callback): %s",
                           archive_error_string(archive));
       }
-      RegisterPassphrasesToArchive(context, "archive://" + archive_path,
-                                   archive);
+      RegisterPassphrasesToArchive(context.GetContext(),
+                                   "archive://" + archive_path, archive);
       if (archive_read_open(archive, file_handle.get(), &FileSystemZipOpenFunc,
                             &FileSystemZipReadFunc, &FileSystemZipCloseFunc)) {
         throw IOException("Failed to init libarchive (read callback): %s",

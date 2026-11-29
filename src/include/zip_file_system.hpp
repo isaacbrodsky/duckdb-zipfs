@@ -88,16 +88,15 @@ public:
   void Reset(FileHandle &handle) override;
   idx_t SeekPosition(FileHandle &handle) override;
   std::string GetName() const override { return "ZipFileSystem"; }
-  vector<OpenFileInfo> Glob(const string &path, FileOpener *opener) override;
-  bool FileExists(const string &filename,
-                  optional_ptr<FileOpener> opener) override;
+  vector<OpenFileInfo> Glob(Context &context, const string &path) override;
+  bool FileExists(Context &context, const string &filename) override;
 
   bool CanHandleFile(const string &fpath) override;
   bool OnDiskFile(FileHandle &handle) override;
   bool CanSeek() override;
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };

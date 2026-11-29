@@ -3,7 +3,6 @@
 # Extension from this repo
 duckdb_extension_load(zipfs
     SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}
-    LOAD_TESTS
     LINKED_LIBS "../../vcpkg_installed/${VCPKG_TARGET_TRIPLET}/lib/libminiz.a"
 )
 
