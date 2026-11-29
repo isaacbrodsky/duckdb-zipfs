@@ -492,6 +492,7 @@ bool ZipFileSystem::FileExists(Context &context, const string &filename) {
         mz_zip_reader_locate_file_v2(&zip, normalized_file_path.c_str(),
                                      nullptr, 0, &file_index) == MZ_FALSE;
     if (locate_failed) {
+      mz_zip_reader_end(&zip);
       return false;
     }
 
@@ -500,9 +501,11 @@ bool ZipFileSystem::FileExists(Context &context, const string &filename) {
         mz_zip_reader_file_stat(&zip, file_index, &file_stat) == MZ_FALSE;
 
     if (stat_failed) {
+      mz_zip_reader_end(&zip);
       return false;
     }
     if ((file_stat.m_method) && (file_stat.m_method != MZ_DEFLATED)) {
+      mz_zip_reader_end(&zip);
       return false;
     }
 
