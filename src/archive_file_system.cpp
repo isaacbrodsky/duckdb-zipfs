@@ -351,7 +351,7 @@ bool ArchiveFileSystem::OnDiskFile(FileHandle &handle) {
 vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
                                              FileOpener *opener) {
   // Remove the "archive://" prefix
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
   if (!context) {
     throw IOException("No context for archive file system");
   }
@@ -507,7 +507,7 @@ vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
 bool ArchiveFileSystem::FileExists(const string &filename,
                                    optional_ptr<FileOpener> opener) {
   // Remove the "archive://" prefix
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
   if (!context) {
     throw IOException("No context for archive file system");
   }

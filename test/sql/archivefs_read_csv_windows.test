@@ -1,0 +1,17 @@
+# name: test/sql/archivefs_read_csv_windows.test
+# description: test zipfs extension
+# group: [sql]
+
+require zipfs
+
+require windows
+
+query I
+SELECT hello FROM 'archive://examples\a.zip/nested_dir\some_file.csv'
+----
+world
+
+query I
+SELECT hello FROM 'archive://examples\a.zip/nested_dir\*.csv'
+----
+world

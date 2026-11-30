@@ -144,7 +144,7 @@ ZipFileSystem::OpenFile(const string &path, FileOpenFlags flags,
   }
 
   // Get the path to the zip file
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
   if (!context) {
     throw IOException("No context for zip file system");
   }
@@ -297,7 +297,7 @@ bool ZipFileSystem::OnDiskFile(FileHandle &handle) {
 vector<OpenFileInfo> ZipFileSystem::Glob(const string &path,
                                          FileOpener *opener) {
   // Remove the "zip://" prefix
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
   if (!context) {
     throw IOException("No context for zip file system");
   }
@@ -326,7 +326,7 @@ vector<OpenFileInfo> ZipFileSystem::Glob(const string &path,
 
   vector<OpenFileInfo> result;
   for (const auto &curr_zip : matching_zips) {
-    if (!HasGlob(file_path)) {
+    if (!FileSystem::HasGlob(file_path)) {
       // No glob pattern in the file path, just return the file path
       result.push_back("zip://" + curr_zip.path + extension + ZIP_SEPARATOR +
                        file_path);
@@ -464,7 +464,7 @@ vector<OpenFileInfo> ZipFileSystem::Glob(const string &path,
 bool ZipFileSystem::FileExists(const string &filename,
                                optional_ptr<FileOpener> opener) {
   // Remove the "zip://" prefix
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
   if (!context) {
     throw IOException("No context for zip file system");
   }
