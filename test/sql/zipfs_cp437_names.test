@@ -83,3 +83,23 @@ query I
 SELECT * FROM 'zip://examples/bad_crc.zip/good.csv';
 ----
 6
+
+# name_collision.zip: "é.csv" is stored in CP437 (82); "├⌐.csv" is stored as the
+# bytes c3 a9, the UTF-8 for "é", with a Unicode Path field naming it "├⌐.csv".
+# Opening "é.csv" passes those same UTF-8 bytes, which must not pick the second
+# entry on a stored-byte match.
+query I
+SELECT file_name FROM zip_contents('examples/name_collision.zip');
+----
+é.csv
+├⌐.csv
+
+query I
+SELECT * FROM 'zip://examples/name_collision.zip/é.csv';
+----
+1
+
+query I
+SELECT * FROM 'zip://examples/name_collision.zip/├⌐.csv';
+----
+2

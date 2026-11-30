@@ -163,7 +163,11 @@ inline string ZipEntryName(mz_zip_archive &zip, mz_uint index) {
 // Case-insensitive, like miniz's lookup with no flags.
 inline bool ZipLocateEntry(mz_zip_archive &zip, const string &name,
                            mz_uint &index) {
-  if (mz_zip_reader_locate_file_v2(&zip, name.c_str(), nullptr, 0, &index)) {
+  // The stored bytes can match an entry whose decoded name differs: "é.csv"
+  // is c3 a9 in UTF-8, which is also how a legacy entry named "├⌐.csv" in
+  // CP437 is stored. Accept the match only if that entry decodes to `name`.
+  if (mz_zip_reader_locate_file_v2(&zip, name.c_str(), nullptr, 0, &index) &&
+      StringUtil::CIEquals(ZipEntryName(zip, index), name)) {
     return true;
   }
   mz_zip_clear_last_error(&zip);
