@@ -102,6 +102,9 @@ bool ZipFileSystem::CanHandleFile(const string &fpath) {
 size_t FileSystemZipReadFunc(void *pOpaque, mz_uint64 file_ofs, void *pBuf,
                              size_t n) {
   FileHandle *handle = (FileHandle *)pOpaque;
+  if (file_ofs >= handle->GetFileSize()) {
+    return 0;
+  }
   handle->Seek(UnsafeNumericCast<idx_t>(file_ofs));
   return UnsafeNumericCast<size_t>(handle->Read(pBuf, n));
 }
