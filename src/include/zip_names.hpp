@@ -55,6 +55,9 @@ inline string ZipRawEntryName(mz_zip_archive &zip, mz_uint index) {
 // Info-ZIP Unicode Path extra field (APPNOTE 4.6.9): the UTF-8 name, written by
 // WinRAR, 7-Zip and Info-ZIP next to a legacy (code page) name.
 static constexpr mz_uint16 ZIP_EXTRA_UNICODE_PATH = 0x7075;
+// Central directory file header (APPNOTE 4.3.12): signature "PK\1\2" and the
+// size of its fixed part, which the name, extra field and comment follow.
+static constexpr mz_uint32 ZIP_CENTRAL_HEADER_SIGNATURE = 0x02014b50;
 static constexpr idx_t ZIP_CENTRAL_HEADER_SIZE = 46;
 
 static inline mz_uint16 ZipReadU16(const unsigned char *p) {
@@ -82,7 +85,7 @@ inline bool ZipUnicodePathName(mz_zip_archive &zip,
   unsigned char header[ZIP_CENTRAL_HEADER_SIZE];
   if (zip.m_pRead(zip.m_pIO_opaque, header_ofs, header, sizeof(header)) !=
           sizeof(header) ||
-      ZipReadU32(header) != 0x02014b50) {
+      ZipReadU32(header) != ZIP_CENTRAL_HEADER_SIGNATURE) {
     return false;
   }
   const auto name_len = ZipReadU16(header + 28);

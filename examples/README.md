@@ -121,3 +121,65 @@ Blocks = 1
 ------------------- ----- ------------ ------------  ------------------------
 2026-09-20 14:35:33                 12           16  1 files
 ```
+
+The archives below test entry name decoding and CRC checking. No stock zipper
+writes them as they are: each was made with a Python script that wrote the raw
+name bytes, extra fields and CRCs given below. Entries with method 8 are
+deflated, entries with method 0 are stored.
+
+`cp437_names.zip` has two names in code page 437 without the UTF-8 flag (general
+purpose bit 11), as Windows' built-in zipper writes them, next to one UTF-8 name
+that sets the flag. Python's `zipfile` decodes unflagged names as CP437 too:
+
+```
+$ python3 -c "import zipfile; [print(hex(i.flag_bits), i.compress_type, i.orig_filename.encode('cp437'), i.filename) for i in zipfile.ZipFile('cp437_names.zip').infolist()]"
+0x0 8 b'H\x94rschwag.csv' Hörschwag.csv
+0x0 0 b'Gr\x81\xe1e.csv' Grüße.csv
+0x800 8 b'utf8_flagged_\x81.csv' utf8_flagged_ü.csv
+```
+
+| Entry                | Contents                   |
+|----------------------|----------------------------|
+| `Hörschwag.csv`      | `id,ort\n1,Hörschwag\n`    |
+| `Grüße.csv`          | `id\n2\n`                  |
+| `utf8_flagged_ü.csv` | `id\n3\n`                  |
+
+`unicode_path.zip` has two unflagged legacy names, each with an Info-ZIP Unicode
+Path extra field (0x7075: version 1, CRC-32 of the legacy name, UTF-8 name), as
+WinRAR, 7-Zip and Info-ZIP write them:
+
+- `Łódź.csv` (contents `id\n1\n`) is stored in CP852 as `9d a2 64 ab 2e 63 73 76`,
+  which CP437 would read as `¥ód½.csv`. Its field has the matching CRC and the
+  name `Łódź.csv`, so that is the name to expect.
+- `Grüße.csv` (contents `id\n2\n`) is stored in CP437. Its field claims
+  `WRONG.csv` with a CRC for a different name (a stale field), so the field must
+  be ignored and the name decoded as CP437.
+
+```
+$ python3 -c "import zipfile; [print(i.filename, i.extra.hex()) for i in zipfile.ZipFile('unicode_path.zip').infolist()]"
+Łódź.csv 75701000018d0c0922c581c3b364c5ba2e637376
+Grüße.csv 75700e0001a9a7b35557524f4e472e637376
+```
+
+`malformed_extra.zip` has one stored entry, `Fehlerü.csv` (contents `4\n`), named
+in CP437 without the UTF-8 flag. Its extra field is the 6 bytes
+`75 70 10 00 01 00`: a Unicode Path header that declares 16 bytes of data when
+only 2 follow. The field must be ignored and the name decoded as CP437. Python's
+`zipfile` refuses the archive:
+
+```
+$ python3 -c "import zipfile; zipfile.ZipFile('malformed_extra.zip')"
+zipfile.BadZipFile: Corrupt extra field 7075 (size=16)
+```
+
+`bad_crc.zip` has two deflated entries. `bad_crc.csv` (contents `5\n`) records
+the CRC-32 `0xefbeadde` in both headers instead of the real `0x033d3957`, so
+reading it must fail. `good.csv` (contents `6\n`) is intact:
+
+```
+$ unzip -t bad_crc.zip
+Archive:  bad_crc.zip
+    testing: bad_crc.csv              bad CRC 033d3957  (should be efbeadde)
+    testing: good.csv                 OK
+At least one error was detected in bad_crc.zip.
+```
