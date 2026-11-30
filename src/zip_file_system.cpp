@@ -14,8 +14,8 @@ namespace duckdb {
 //------------------------------------------------------------------------------
 
 // Split a zip path into the path to the archive and the path within the archive
-static pair<string, string> SplitArchivePath(const string &path,
-                                             ClientContext &context) {
+static pair<string, string> SplitArchivePath(ClientContext &context,
+                                             const string &path) {
   Value zipfs_split_value = Value(LogicalType::VARCHAR);
   context.TryGetCurrentSetting("zipfs_split", zipfs_split_value);
 
@@ -145,7 +145,10 @@ ZipFileSystem::OpenFile(const string &path, FileOpenFlags flags,
 
   // Get the path to the zip file
   auto context = opener->TryGetClientContext();
-  const auto paths = SplitArchivePath(path.substr(6), *context);
+  if (!context) {
+    throw IOException("No context for zip file system");
+  }
+  const auto paths = SplitArchivePath(*context, path.substr(6));
   const auto &zip_path = paths.first;
   const auto &file_path = paths.second;
 
@@ -295,10 +298,13 @@ vector<OpenFileInfo> ZipFileSystem::Glob(const string &path,
                                          FileOpener *opener) {
   // Remove the "zip://" prefix
   auto context = opener->TryGetClientContext();
+  if (!context) {
+    throw IOException("No context for zip file system");
+  }
   auto &fs = FileSystem::GetFileSystem(*context);
-  const auto parts = SplitArchivePath(path.substr(6), *context);
+  const auto parts = SplitArchivePath(*context, path.substr(6));
   auto &zip_path = parts.first;
-  const auto has_glob = HasGlob(zip_path);
+  const auto has_glob = FileSystem::HasGlob(zip_path);
   auto &file_path = parts.second;
 
   // Get matching zip files
@@ -459,7 +465,10 @@ bool ZipFileSystem::FileExists(const string &filename,
                                optional_ptr<FileOpener> opener) {
   // Remove the "zip://" prefix
   auto context = opener->TryGetClientContext();
-  const auto parts = SplitArchivePath(filename.substr(6), *context);
+  if (!context) {
+    throw IOException("No context for zip file system");
+  }
+  const auto parts = SplitArchivePath(*context, filename.substr(6));
   auto &zip_path = parts.first;
   auto &file_path = parts.second;
 
@@ -500,6 +509,7 @@ bool ZipFileSystem::FileExists(const string &filename,
         mz_zip_reader_locate_file_v2(&zip, normalized_file_path.c_str(),
                                      nullptr, 0, &file_index) == MZ_FALSE;
     if (locate_failed) {
+      mz_zip_reader_end(&zip);
       return false;
     }
 
@@ -508,9 +518,11 @@ bool ZipFileSystem::FileExists(const string &filename,
         mz_zip_reader_file_stat(&zip, file_index, &file_stat) == MZ_FALSE;
 
     if (stat_failed) {
+      mz_zip_reader_end(&zip);
       return false;
     }
     if ((file_stat.m_method) && (file_stat.m_method != MZ_DEFLATED)) {
+      mz_zip_reader_end(&zip);
       return false;
     }
 
