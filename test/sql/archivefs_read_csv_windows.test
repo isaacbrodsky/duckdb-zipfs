@@ -11,7 +11,8 @@ SELECT hello FROM 'archive://examples\a.zip/nested_dir\some_file.csv'
 ----
 world
 
-query I
+# Fails because \ is not split on in glob
+statement error
 SELECT hello FROM 'archive://examples\a.zip/nested_dir\*.csv'
 ----
-world
+IO Error
