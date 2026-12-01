@@ -30,6 +30,11 @@ SELECT hello FROM 'zip://examples\a.zip/nested_dir/some_file.csv'
 ----
 world
 
+query I
+SELECT hello FROM 'zip://examples\a.zip/nested_dir\some_file.csv'
+----
+world
+
 query III
 select * from read_csv('zip://examples\a.zip/*.csv', union_by_name = true);
 ----

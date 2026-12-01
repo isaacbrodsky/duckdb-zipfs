@@ -30,3 +30,9 @@ statement error
 select * from read_json('compressed://examples/nonexistant.jsonl.gz', format='newline_delimited', compression='uncompressed');
 ----
 IO Error: Cannot open file
+
+
+statement error
+select * from 'compressed://examples/nonexistant.bad_extension.gz';
+----
+Catalog Error
