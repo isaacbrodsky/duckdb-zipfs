@@ -1,6 +1,6 @@
 #pragma once
 
-#include "duckdb/common/file_system.hpp"
+#include "duckdb/common/base_file_system.hpp"
 #include "duckdb/common/virtual_file_system.hpp"
 #include <miniz/miniz.h>
 #include <miniz/miniz_zip.h>
@@ -16,7 +16,7 @@ class ZipFileHandle : public FileHandle {
   friend class ZipFileSystem;
 
 public:
-  ZipFileHandle(FileSystem &file_system, const string &path,
+  ZipFileHandle(BaseFileSystem &file_system, const string &path,
                 FileOpenFlags flags, unique_ptr<FileHandle> inner_handle_p,
                 const mz_zip_archive_file_stat &file_stat)
       : FileHandle(file_system, path, flags),
@@ -36,7 +36,7 @@ protected:
 // A compressed (DEFLATE) member decompressed up front into an owned buffer.
 class BufferedZipFileHandle final : public ZipFileHandle {
 public:
-  BufferedZipFileHandle(FileSystem &file_system, const string &path,
+  BufferedZipFileHandle(BaseFileSystem &file_system, const string &path,
                         FileOpenFlags flags,
                         unique_ptr<FileHandle> inner_handle_p,
                         const mz_zip_archive_file_stat &file_stat,
@@ -57,7 +57,7 @@ private:
 // data_offset.
 class WindowedZipFileHandle final : public ZipFileHandle {
 public:
-  WindowedZipFileHandle(FileSystem &file_system, const string &path,
+  WindowedZipFileHandle(BaseFileSystem &file_system, const string &path,
                         FileOpenFlags flags,
                         unique_ptr<FileHandle> inner_handle_p,
                         const mz_zip_archive_file_stat &file_stat,
@@ -74,9 +74,9 @@ private:
   idx_t data_offset;
 };
 
-class ZipFileSystem final : public FileSystem {
+class ZipFileSystem final : public BaseFileSystem {
 public:
-  explicit ZipFileSystem() : FileSystem() {}
+  explicit ZipFileSystem() : BaseFileSystem() {}
 
   timestamp_t GetLastModifiedTime(FileHandle &handle) override;
   FileType GetFileType(FileHandle &handle) override;
@@ -88,16 +88,15 @@ public:
   void Reset(FileHandle &handle) override;
   idx_t SeekPosition(FileHandle &handle) override;
   std::string GetName() const override { return "ZipFileSystem"; }
-  vector<OpenFileInfo> Glob(const string &path, FileOpener *opener) override;
-  bool FileExists(const string &filename,
-                  optional_ptr<FileOpener> opener) override;
+  vector<OpenFileInfo> Glob(Context &context, const string &path) override;
+  bool FileExists(Context &context, const string &filename) override;
 
   bool CanHandleFile(const string &fpath) override;
   bool OnDiskFile(FileHandle &handle) override;
   bool CanSeek() override;
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };

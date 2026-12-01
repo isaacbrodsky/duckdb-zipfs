@@ -2,7 +2,7 @@
 
 #ifdef ENABLE_LIBARCHIVE
 
-#include "duckdb/common/file_system.hpp"
+#include "duckdb/common/base_file_system.hpp"
 #include "duckdb/common/virtual_file_system.hpp"
 #include <archive.h>
 #include <archive_entry.h>
@@ -44,7 +44,7 @@ class ArchiveFileHandle final : public FileHandle {
   friend class RawArchiveFileSystem;
 
 public:
-  ArchiveFileHandle(FileSystem &file_system, const string &path,
+  ArchiveFileHandle(BaseFileSystem &file_system, const string &path,
                     FileOpenFlags flags, timestamp_t &last_modified_time,
                     bool has_last_modified_time, FileType file_type,
                     bool on_disk_file, size_t sz, unique_ptr<data_t[]> data)
@@ -67,9 +67,9 @@ private:
   idx_t seek_offset;
 };
 
-class ArchiveFileSystem final : public FileSystem {
+class ArchiveFileSystem final : public BaseFileSystem {
 public:
-  explicit ArchiveFileSystem() : FileSystem() {}
+  explicit ArchiveFileSystem() : BaseFileSystem() {}
 
   timestamp_t GetLastModifiedTime(FileHandle &handle) override;
   FileType GetFileType(FileHandle &handle) override;
@@ -82,23 +82,22 @@ public:
   idx_t SeekPosition(FileHandle &handle) override;
   std::string GetName() const override { return "ArchiveFileSystem"; }
 
-  vector<OpenFileInfo> Glob(const string &path, FileOpener *opener) override;
-  bool FileExists(const string &filename,
-                  optional_ptr<FileOpener> opener) override;
+  vector<OpenFileInfo> Glob(Context &context, const string &path) override;
+  bool FileExists(Context &context, const string &filename) override;
 
   bool CanHandleFile(const string &fpath) override;
   bool OnDiskFile(FileHandle &handle) override;
   bool CanSeek() override;
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };
 
-class RawArchiveFileSystem final : public FileSystem {
+class RawArchiveFileSystem final : public BaseFileSystem {
 public:
-  explicit RawArchiveFileSystem() : FileSystem() {}
+  explicit RawArchiveFileSystem() : BaseFileSystem() {}
 
   timestamp_t GetLastModifiedTime(FileHandle &handle) override;
   FileType GetFileType(FileHandle &handle) override;
@@ -111,16 +110,15 @@ public:
   idx_t SeekPosition(FileHandle &handle) override;
   std::string GetName() const override { return "RawArchiveFileSystem"; }
 
-  vector<OpenFileInfo> Glob(const string &path, FileOpener *opener) override;
-  bool FileExists(const string &filename,
-                  optional_ptr<FileOpener> opener) override;
+  vector<OpenFileInfo> Glob(Context &context, const string &path) override;
+  bool FileExists(Context &context, const string &filename) override;
 
   bool CanHandleFile(const string &fpath) override;
   bool OnDiskFile(FileHandle &handle) override;
   bool CanSeek() override;
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };
