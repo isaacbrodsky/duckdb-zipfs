@@ -23,6 +23,16 @@ SELECT * FROM 'archive://examples/a.zip/b.csv'
 98
 97
 
+statement error
+SELECT * FROM 'archive://examples/a.zip/doesnt_exist.bad_extension'
+----
+Catalog Error
+
+statement error
+SELECT * FROM 'archive://examples/a.zip/nested_dir/'
+----
+No extension found that is capable of reading the file
+
 query I
 SELECT hello FROM 'archive://examples/a.zip/nested_dir/some_file.csv'
 ----

@@ -86,6 +86,19 @@ static void LoadInternal(ExtensionLoader &loader) {
       "the file path within the zip. Will be removed from the zip file name. "
       "Overrides zipfs_extension. Defaults to NULL.",
       LogicalType::VARCHAR, Value(LogicalType::VARCHAR));
+  config.AddExtensionOption(
+      "zipfs_random_access_exts",
+      "List of file extensions that require random access. Defaults to "
+      "\".parquet\", \".arrow\", \".feather\", \".ipc\", \".xlsx\", "
+      "\".duckdb\", \".db\", \".sqlite\", \".sqlite3\".",
+      LogicalType::LIST(LogicalType::VARCHAR),
+      Value::LIST(LogicalType::VARCHAR,
+                  {".parquet", ".arrow", ".feather", ".ipc", ".xlsx", ".duckdb",
+                   ".db", ".sqlite", ".sqlite3"}));
+  config.AddExtensionOption(
+      "zipfs_random_access_forced",
+      "Force random access for all files. Defaults to NULL.",
+      LogicalType::BOOLEAN, Value());
 
   SecretType zipfsSecretType;
   zipfsSecretType.name = "zip";

@@ -1,0 +1,18 @@
+# name: test/sql/archivefs_read_csv_windows.test
+# description: test zipfs extension
+# group: [sql]
+
+require zipfs
+
+require windows
+
+query I
+SELECT hello FROM 'archive://examples\a.zip/nested_dir\some_file.csv'
+----
+world
+
+# Fails because \ is not split on in glob
+statement error
+SELECT hello FROM 'archive://examples\a.zip/nested_dir\*.csv'
+----
+IO Error

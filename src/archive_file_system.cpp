@@ -18,8 +18,8 @@ auto const ZIP_SEPARATOR = "/";
 //------------------------------------------------------------------------------
 
 // Split a zip path into the path to the archive and the path within the archive
-static pair<string, string> SplitArchivePath(const string &path,
-                                             ClientContext &context) {
+static pair<string, string> SplitArchivePath(ClientContext &context,
+                                             const string &path) {
   Value zipfs_split_value = Value(LogicalType::VARCHAR);
   context.TryGetCurrentSetting("zipfs_split", zipfs_split_value);
 
@@ -369,7 +369,10 @@ ArchiveFileSystem::OpenFile(const string &path, FileOpenFlags flags,
 
   // Get the path to the zip file
   auto context = opener->TryGetClientContext();
-  const auto paths = SplitArchivePath(path.substr(10), *context);
+  if (!context) {
+    throw IOException("No context for archive file system");
+  }
+  const auto paths = SplitArchivePath(*context, path.substr(10));
   const auto &zip_path = paths.first;
   const auto &file_path = paths.second;
 
@@ -408,7 +411,7 @@ ArchiveFileSystem::OpenFile(const string &path, FileOpenFlags flags,
   // Open the decompression stream now so a missing entry fails fast and the
   // uncompressed size is captured if the archive records it.
   archive_file_handle->InitStream();
-  if (NeedsRandomAccess(file_path)) {
+  if (NeedsRandomAccess(*context, file_path)) {
     archive_file_handle->BufferFully();
   }
   return archive_file_handle;
@@ -465,11 +468,14 @@ bool ArchiveFileSystem::OnDiskFile(FileHandle &handle) {
 vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
                                              FileOpener *opener) {
   // Remove the "archive://" prefix
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
+  if (!context) {
+    throw IOException("No context for archive file system");
+  }
   auto &fs = FileSystem::GetFileSystem(*context);
-  const auto parts = SplitArchivePath(path.substr(10), *context);
+  const auto parts = SplitArchivePath(*context, path.substr(10));
   auto &zip_path = parts.first;
-  auto has_glob = HasGlob(zip_path);
+  auto has_glob = FileSystem::HasGlob(zip_path);
   auto &file_path = parts.second;
 
   // Get matching zip files
@@ -491,7 +497,7 @@ vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
 
   vector<OpenFileInfo> result;
   for (const auto &curr_zip : matching_zips) {
-    if (!HasGlob(file_path)) {
+    if (!FileSystem::HasGlob(file_path)) {
       // No glob pattern in the file path, just return the file path
       result.push_back("archive://" + curr_zip.path + extension +
                        ZIP_SEPARATOR + file_path);
@@ -616,8 +622,11 @@ vector<OpenFileInfo> ArchiveFileSystem::Glob(const string &path,
 bool ArchiveFileSystem::FileExists(const string &filename,
                                    optional_ptr<FileOpener> opener) {
   // Remove the "archive://" prefix
-  auto context = opener->TryGetClientContext();
-  const auto parts = SplitArchivePath(filename.substr(10), *context);
+  auto context = FileOpener::TryGetClientContext(opener);
+  if (!context) {
+    throw IOException("No context for archive file system");
+  }
+  const auto parts = SplitArchivePath(*context, filename.substr(10));
   auto &zip_path = parts.first;
   auto &file_path = parts.second;
 
@@ -626,8 +635,11 @@ bool ArchiveFileSystem::FileExists(const string &filename,
   if (!fs.FileExists(zip_path)) {
     return false;
   }
-
-  auto handle = fs.OpenFile(zip_path, FileOpenFlags::FILE_FLAGS_READ);
+  
+  auto normalized_file_path = StringUtil::Replace(
+        file_path, fs.PathSeparator(file_path), ZIP_SEPARATOR);
+  
+        auto handle = fs.OpenFile(zip_path, FileOpenFlags::FILE_FLAGS_READ);
   if (!handle) {
     return false;
   }
@@ -666,7 +678,7 @@ bool ArchiveFileSystem::FileExists(const string &filename,
 
       while (archive_read_next_header2(archive, entry) == ARCHIVE_OK) {
         auto pathName = archive_entry_pathname(entry);
-        if (strcmp(pathName, file_path.c_str()) == 0) {
+        if (strcmp(pathName, normalized_file_path.c_str()) == 0) {
           found = true;
           break;
         }

@@ -50,6 +50,16 @@ select * from read_csv('zip://examples/a.zip/doesnt_exist.csv');
 ----
 Failed to find file
 
+statement error
+SELECT * FROM 'zip://examples/a.zip/doesnt_exist.bad_extension'
+----
+Catalog Error
+
+statement error
+SELECT * FROM 'zip://examples/a.zip/nested_dir/'
+----
+No extension found that is capable of reading the file
+
 # No / after .zip
 statement error
 select * from read_csv('zip://examples/a.zipz*.csv', union_by_name = true);

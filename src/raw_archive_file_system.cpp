@@ -23,7 +23,10 @@ RawArchiveFileSystem::OpenFile(const string &path, FileOpenFlags flags,
   }
 
   // Get the path to the zip file
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
+  if (!context) {
+    throw IOException("No context for raw archive file system");
+  }
   const auto file_path = path.substr(13);
 
   // Now we need to find the file within the zip file and return out file handle
@@ -61,7 +64,7 @@ RawArchiveFileSystem::OpenFile(const string &path, FileOpenFlags flags,
   if (dot != string::npos) {
     inner_name = inner_name.substr(0, dot);
   }
-  if (NeedsRandomAccess(inner_name)) {
+  if (NeedsRandomAccess(*context, inner_name)) {
     archive_file_handle->BufferFully();
   }
   return archive_file_handle;
@@ -119,7 +122,10 @@ bool RawArchiveFileSystem::OnDiskFile(FileHandle &handle) {
 vector<OpenFileInfo> RawArchiveFileSystem::Glob(const string &path,
                                                 FileOpener *opener) {
   // Remove the "compressed://" prefix
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
+  if (!context) {
+    throw IOException("No context for raw archive file system");
+  }
   auto &fs = FileSystem::GetFileSystem(*context);
   const auto file_path = path.substr(13);
   auto has_glob = HasGlob(file_path);
@@ -146,7 +152,10 @@ vector<OpenFileInfo> RawArchiveFileSystem::Glob(const string &path,
 bool RawArchiveFileSystem::FileExists(const string &filename,
                                       optional_ptr<FileOpener> opener) {
   // Remove the "compressed://" prefix
-  auto context = opener->TryGetClientContext();
+  auto context = FileOpener::TryGetClientContext(opener);
+  if (!context) {
+    throw IOException("No context for raw archive file system");
+  }
   const auto file_path = filename.substr(13);
 
   auto &fs = FileSystem::GetFileSystem(*context);

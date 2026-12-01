@@ -5,6 +5,7 @@
 #include "duckdb/function/table_function.hpp"
 #include "duckdb/common/vector/flat_vector.hpp"
 #include "duckdb/common/string_util.hpp"
+#include "duckdb/main/client_context.hpp"
 
 namespace duckdb {
 
@@ -26,11 +27,23 @@ inline idx_t ChunkSize(const DataChunk &chunk) {
 // groups / pages in any order). A compressed archive member cannot be seeked
 // without re-inflating from the start, so such members keep the buffered
 // (whole member in memory) path; everything else streams in O(block) memory.
-inline bool NeedsRandomAccess(const string &member_path) {
-  auto lower = StringUtil::Lower(member_path);
-  for (auto ext : {".parquet", ".arrow", ".feather", ".ipc", ".xlsx", ".duckdb",
-                   ".db", ".sqlite", ".sqlite3"}) {
-    if (StringUtil::EndsWith(lower, ext)) {
+inline bool NeedsRandomAccess(ClientContext &context,
+                              const string &member_path) {
+  Value random_access_forced_val;
+  auto random_access_forced = context.TryGetCurrentSetting(
+      "zipfs_random_access_forced", random_access_forced_val);
+  if (!random_access_forced_val.IsNull()) {
+    return random_access_forced_val.GetValue<bool>();
+  }
+  Value random_access_exts_val;
+  auto random_access_exts = context.TryGetCurrentSetting(
+      "zipfs_random_access_exts", random_access_exts_val);
+  if (random_access_exts_val.IsNull()) {
+    return false;
+  }
+  auto random_access_exts_list = ListValue::GetChildren(random_access_exts_val);
+  for (auto ext : random_access_exts_list) {
+    if (StringUtil::CIEndsWith(member_path, ext.GetValue<string>())) {
       return true;
     }
   }
