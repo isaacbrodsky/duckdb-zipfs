@@ -40,3 +40,4 @@ jobs:
           GEN: ninja
           EXT_FLAGS: -DENABLE_LIBARCHIVE=OFF
         run: make
+        # TODO: Run tests, too
