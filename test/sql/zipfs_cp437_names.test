@@ -72,15 +72,16 @@ SELECT * FROM 'zip://examples/malformed_extra.zip/Fehlerü.csv';
 ----
 4
 
-# bad_crc.zip: bad_crc.csv's stored CRC-32 does not match its data, so reading
-# it (deflated) fails instead of returning the data unchecked.
+# corrupt/bad_crc.zip: bad_crc.csv's stored CRC-32 does not match its data, so
+# reading it (deflated) fails instead of returning the data unchecked. It is
+# kept out of examples/*.zip, which other tests glob.
 statement error
-SELECT * FROM 'zip://examples/bad_crc.zip/bad_crc.csv';
+SELECT * FROM 'zip://examples/corrupt/bad_crc.zip/bad_crc.csv';
 ----
 Problem extracting file: CRC-32 check failed
 
 query I
-SELECT * FROM 'zip://examples/bad_crc.zip/good.csv';
+SELECT * FROM 'zip://examples/corrupt/bad_crc.zip/good.csv';
 ----
 6
 

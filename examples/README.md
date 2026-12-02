@@ -172,16 +172,18 @@ $ python3 -c "import zipfile; zipfile.ZipFile('malformed_extra.zip')"
 zipfile.BadZipFile: Corrupt extra field 7075 (size=16)
 ```
 
-`bad_crc.zip` has two deflated entries. `bad_crc.csv` (contents `5\n`) records
-the CRC-32 `0xefbeadde` in both headers instead of the real `0x033d3957`, so
-reading it must fail. `good.csv` (contents `6\n`) is intact:
+`corrupt/bad_crc.zip` has two deflated entries. `bad_crc.csv` (contents `5\n`)
+records the CRC-32 `0xefbeadde` in both headers instead of the real
+`0x033d3957`, so reading it must fail. `good.csv` (contents `6\n`) is intact.
+It sits in `corrupt/` so that tests globbing `examples/*.zip` do not pick it
+up and hit its CRC error first:
 
 ```
-$ unzip -t bad_crc.zip
-Archive:  bad_crc.zip
+$ unzip -t corrupt/bad_crc.zip
+Archive:  corrupt/bad_crc.zip
     testing: bad_crc.csv              bad CRC 033d3957  (should be efbeadde)
     testing: good.csv                 OK
-At least one error was detected in bad_crc.zip.
+At least one error was detected in corrupt/bad_crc.zip.
 ```
 
 `name_collision.zip` has two stored, unflagged entries whose names are easy to
