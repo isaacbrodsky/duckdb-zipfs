@@ -6,32 +6,32 @@
 
 namespace duckdb {
 
-class NoopArchiveFileSystem final : public FileSystem {
+class NoopArchiveFileSystem final : public BaseFileSystem {
 public:
-  explicit NoopArchiveFileSystem() : FileSystem() {}
+  explicit NoopArchiveFileSystem() : BaseFileSystem() {}
 
   std::string GetName() const override { return "NoopArchiveFileSystem"; }
 
   bool CanHandleFile(const string &fpath) override;
   bool CanSeek() override { return true; }
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };
 
-class NoopRawArchiveFileSystem final : public FileSystem {
+class NoopRawArchiveFileSystem final : public BaseFileSystem {
 public:
-  explicit NoopRawArchiveFileSystem() : FileSystem() {}
+  explicit NoopRawArchiveFileSystem() : BaseFileSystem() {}
 
   std::string GetName() const override { return "NoopRawArchiveFileSystem"; }
 
   bool CanHandleFile(const string &fpath) override;
   bool CanSeek() override { return true; }
 
-  unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags,
-                                  optional_ptr<FileOpener> opener) override;
+  unique_ptr<FileHandle> OpenFile(Context &context, const string &path,
+                                  FileOpenFlags flags) override;
 
 private:
 };

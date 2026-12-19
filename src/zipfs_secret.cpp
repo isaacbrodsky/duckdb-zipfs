@@ -60,12 +60,12 @@ unique_ptr<BaseSecret> CreateZipSecretFunction(ClientContext &context,
 }
 
 #ifdef ENABLE_LIBARCHIVE
-void RegisterPassphrasesToArchive(ClientContext &context,
-                                  const string &archivePath,
+void RegisterPassphrasesToArchive(Context &context, const string &archivePath,
                                   struct archive *archive) {
   auto transaction = CatalogTransaction::GetSystemCatalogTransaction(context);
-  auto match =
-      SecretManager::Get(context).LookupSecret(transaction, archivePath, "zip");
+  auto &secretManager = SecretManager::Get(context.GetDatabase());
+  auto match = secretManager.LookupSecret(transaction, archivePath, "zip");
+
   if (match.HasMatch()) {
     if (auto kv = dynamic_cast<const KeyValueSecret *>(&match.GetSecret())) {
       Value value;

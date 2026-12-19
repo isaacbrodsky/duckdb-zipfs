@@ -5,6 +5,7 @@
 #ifdef ENABLE_LIBARCHIVE
 
 #include <archive.h>
+#include "duckdb/main/context.hpp"
 
 #endif
 
@@ -14,8 +15,7 @@ unique_ptr<BaseSecret> CreateZipSecretFunction(ClientContext &context,
                                                CreateSecretInput &input);
 
 #ifdef ENABLE_LIBARCHIVE
-void RegisterPassphrasesToArchive(ClientContext &context,
-                                  const string &archivePath,
+void RegisterPassphrasesToArchive(Context &context, const string &archivePath,
                                   struct archive *archive);
 #endif
 

@@ -81,3 +81,23 @@ statement error
 select * from read_csv('archive://examples/README.md!!*.csv', union_by_name = true);
 ----
 IO Error: Failed to init libarchive (read callback): Unrecognized archive format
+
+query I
+SELECT hello FROM read_csv('archive://examples/a.tar.g?!!/nested_dir/*.csv');
+----
+world
+
+statement error
+SELECT * FROM 'archive://examples/a.tar.gz!!nested_dir/missing.unknown';
+----
+Catalog Error
+
+# The compressed file system delegates globbing and opening to the ZIP file
+# system. The inner path still needs the configured archive separator.
+query I rowsort
+SELECT * FROM read_csv('compressed://zip://examples/csv_gz.zip!!/b*.csv.gz',
+                       compression = 'uncompressed', header = true);
+----
+97
+98
+99

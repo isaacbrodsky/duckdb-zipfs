@@ -35,3 +35,16 @@ query I
 select count(*) from archive_contents('examples/big/big.zip');
 ----
 2500
+
+# archive_contents checks that the path exists before opening the stream.
+query TI
+SELECT file_name, file_size
+FROM archive_contents('compressed://examples/a.tar.gz')
+WHERE file_name = 'b.csv';
+----
+b.csv	11
+
+statement error
+SELECT * FROM archive_contents('compressed://examples/missing.tar.gz');
+----
+Archive file does not exist

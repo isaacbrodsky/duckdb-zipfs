@@ -4,9 +4,8 @@
 
 #include "duckdb/common/exception.hpp"
 #include "duckdb/common/numeric_utils.hpp"
-#include "duckdb/common/file_opener.hpp"
+#include "duckdb/main/context.hpp"
 #include "duckdb/function/scalar/string_common.hpp"
-#include "duckdb/main/client_context.hpp"
 
 namespace duckdb {
 
@@ -15,11 +14,10 @@ namespace duckdb {
 //------------------------------------------------------------------------------
 
 // Split a zip path into the path to the archive and the path within the archive
-static pair<string, string> SplitArchivePath(ClientContext &context,
+static pair<string, string> SplitArchivePath(Context &context,
                                              const string &path) {
   Value zipfs_split_value = Value(LogicalType::VARCHAR);
   context.TryGetCurrentSetting("zipfs_split", zipfs_split_value);
-
   if (!zipfs_split_value.IsNull()) {
     auto zipfs_split_str = zipfs_split_value.GetValue<string>();
 
@@ -140,24 +138,20 @@ static bool StoredMemberDataOffset(FileHandle &inner,
   return true;
 }
 
-unique_ptr<FileHandle>
-ZipFileSystem::OpenFile(const string &path, FileOpenFlags flags,
-                        optional_ptr<FileOpener> opener) {
+unique_ptr<FileHandle> ZipFileSystem::OpenFile(Context &context,
+                                               const string &path,
+                                               FileOpenFlags flags) {
   if (!flags.OpenForReading() || flags.OpenForWriting()) {
     throw IOException("Zip file system can only open for reading");
   }
 
   // Get the path to the zip file
-  auto context = FileOpener::TryGetClientContext(opener);
-  if (!context) {
-    throw IOException("No context for zip file system");
-  }
-  const auto paths = SplitArchivePath(*context, path.substr(6));
+  const auto paths = SplitArchivePath(context, path.substr(6));
   const auto &zip_path = paths.first;
   const auto &file_path = paths.second;
 
   // Now we need to find the file within the zip file and return out file handle
-  auto &fs = FileSystem::GetFileSystem(*context);
+  auto &fs = context.GetFileSystem();
   auto handle = fs.OpenFile(zip_path, flags);
   if (!handle) {
     throw IOException("Failed to open file: %s", zip_path);
@@ -299,15 +293,10 @@ bool ZipFileSystem::OnDiskFile(FileHandle &handle) {
   return t_handle.inner_handle->OnDiskFile();
 }
 
-vector<OpenFileInfo> ZipFileSystem::Glob(const string &path,
-                                         FileOpener *opener) {
+vector<OpenFileInfo> ZipFileSystem::Glob(Context &context, const string &path) {
   // Remove the "zip://" prefix
-  auto context = FileOpener::TryGetClientContext(opener);
-  if (!context) {
-    throw IOException("No context for zip file system");
-  }
-  auto &fs = FileSystem::GetFileSystem(*context);
-  const auto parts = SplitArchivePath(*context, path.substr(6));
+  auto &fs = context.GetFileSystem();
+  const auto parts = SplitArchivePath(context, path.substr(6));
   auto &zip_path = parts.first;
   const auto has_glob = FileSystem::HasGlob(zip_path);
   auto &file_path = parts.second;
@@ -324,7 +313,7 @@ vector<OpenFileInfo> ZipFileSystem::Glob(const string &path,
   }
 
   Value zipfs_split_value = Value(LogicalType::VARCHAR);
-  context->TryGetCurrentSetting("zipfs_split", zipfs_split_value);
+  context.TryGetCurrentSetting("zipfs_split", zipfs_split_value);
 
   auto extension =
       !zipfs_split_value.IsNull() ? zipfs_split_value.GetValue<string>() : "";
@@ -446,19 +435,13 @@ vector<OpenFileInfo> ZipFileSystem::Glob(const string &path,
   return result;
 }
 
-bool ZipFileSystem::FileExists(const string &filename,
-                               optional_ptr<FileOpener> opener) {
+bool ZipFileSystem::FileExists(Context &context, const string &filename) {
   // Remove the "zip://" prefix
-  auto context = FileOpener::TryGetClientContext(opener);
-  if (!context) {
-    throw IOException("No context for zip file system");
-  }
-  const auto parts = SplitArchivePath(*context, filename.substr(6));
+  const auto parts = SplitArchivePath(context, filename.substr(6));
   auto &zip_path = parts.first;
   auto &file_path = parts.second;
 
-  auto &fs = FileSystem::GetFileSystem(*context);
-  // Do not pass opener here, as it will crash later.
+  auto &fs = context.GetFileSystem();
   if (!fs.FileExists(zip_path)) {
     return false;
   }
